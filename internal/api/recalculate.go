@@ -32,6 +32,15 @@ const (
 	// with them directly, with no ×1000 / ÷1000 conversion at the point of use.
 	colHerbsSpDMIGm2Prefix = "herbs_sp_DMI_gm2_"
 	colHerbsTotGrazingDMI  = "herbs_totGRAZING_DMI_gm2"
+
+	// colHerbsTotMinEle is herbs_tot_kgkm2 less the Megaherbivores functional
+	// group (White/Black Rhino, Giraffe, Hippo, Savanna Elephant) - metadata.csv
+	// labels it plain "Herbivore biomass", distinct from herbs_tot_kgkm2's
+	// "incl. megaherbivores". Confirmed against no written source (not in any
+	// datasources/r-analysis/*.R script, nor the Aug2026 workflow doc); this
+	// formula was agreed with the ecologist rather than recovered from one.
+	colHerbsTotMinEle = "herbs_tot_minEle_kgkm2"
+	hftMegaherbivores = "Megaherbivores"
 )
 
 // lowTCBiomassClasses are the proportion columns for open/grassy areas
@@ -448,6 +457,7 @@ func recomputeHerbTotals(ideal map[string]float64, traits map[string]HerbTrait) 
 	}
 
 	ideal[colHerbsTot] = totKg
+	ideal[colHerbsTotMinEle] = totKg - fgKg[hftMegaherbivores]
 	ideal["herbs_tot_DMI_gm2"] = totDMI
 	ideal["herbs_tot_CH4_kgkm2"] = totCH4
 	ideal["herbs_totGRAZING_kgkm2"] = totGrazingKg
@@ -574,6 +584,7 @@ func workflow2aSpeciesCounts(ideal map[string]float64, changedSpecies map[string
 		scaleIdealKey(ideal, "herbs_totGRAZING_kgkm2", scale)
 		scaleIdealKey(ideal, colHerbsTotGrazingDMI, scale)
 		scaleIdealKey(ideal, "herbs_totGRAZING_CH4_kgkm2", scale)
+		scaleIdealKey(ideal, colHerbsTotMinEle, scale)
 	}
 	if newTotKg > 0 {
 		ideal["fracGrazing"] = ideal["herbs_totGRAZING_kgkm2"] / newTotKg
@@ -637,6 +648,7 @@ func workflow2bSpeciesBiomass(ideal map[string]float64, oldIdeal map[string]floa
 		scaleIdealKey(ideal, "herbs_totGRAZING_kgkm2", scale)
 		scaleIdealKey(ideal, colHerbsTotGrazingDMI, scale)
 		scaleIdealKey(ideal, "herbs_totGRAZING_CH4_kgkm2", scale)
+		scaleIdealKey(ideal, colHerbsTotMinEle, scale)
 	}
 	if newTotKg > 0 {
 		ideal["fracGrazing"] = ideal["herbs_totGRAZING_kgkm2"] / newTotKg
