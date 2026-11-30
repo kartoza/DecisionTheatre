@@ -8,9 +8,9 @@
     }
   },
   "npmDepsHash": {
-    "value": "sha256-jOXEGrSZdyY3XU+QtR0ZmlbODNHu9REjmeavJ3TUnHc=",
+    "value": "sha256-+N1JD4kFoX2WBvpfTrdJmI+OmUE80va+Fm32hqKeIGc=",
     "inputs": {
-      "frontend/package-lock.json": "b054a01893aa61f1506448f342e88c725ef3cd814d988b7bec76d7b3948790dd"
+      "frontend/package-lock.json": "af7af6938c28abf3d28377ba73b75f267759e0d499a1916d7127e57a1525a482"
     }
   }
 }

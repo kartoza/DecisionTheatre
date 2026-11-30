@@ -14,15 +14,11 @@
   "dependencies": {
     "@chakra-ui/react": "^2.8.2",
     "@maplibre/maplibre-gl-style-spec": "^26.4.2",
-    "@deck.gl/core": "^9.2.6",
-    "@deck.gl/layers": "^9.2.6",
-    "@deck.gl/mapbox": "^9.2.6",
     "@emotion/react": "^11.13.5",
     "@emotion/styled": "^11.13.5",
     "@turf/turf": "^7.3.4",
     "@types/geojson": "^7946.0.16",
     "@types/matter-js": "^0.20.2",
-    "deck.gl": "^9.2.6",
     "fast-xml-parser": "4.5.5",
     "framer-motion": "^11.15.0",
     "maplibre-gl": "^6.4.1",
@@ -40,6 +36,7 @@
   "devDependencies": {
     "@testing-library/jest-dom": "^6.6.3",
     "@testing-library/react": "^16.1.0",
+    "@types/node": "^25.2.0",
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
     "@typescript-eslint/eslint-plugin": "^8.18.0",

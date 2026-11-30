@@ -195,7 +195,7 @@ describe('the target marker', () => {
     // distinguishes it from the legend's swatch, which is the same colour
     // but a fixed 12px.
     return Array.from(document.querySelectorAll('rect'))
-      .filter((r) => (r.getAttribute('stroke') || '').toLowerCase() === SCENARIO_COLORS.future
+      .filter((r) => (r.getAttribute('stroke') || '').toLowerCase() === SCENARIO_COLORS.current
         && Number(r.getAttribute('width')) > 20).length;
   };
 
@@ -238,7 +238,7 @@ describe('marker sizing on a small container', () => {
       </ChakraProvider>,
     );
     const buckleRect = Array.from(document.querySelectorAll('rect'))
-      .find((r) => (r.getAttribute('stroke') || '').toLowerCase() === SCENARIO_COLORS.future
+      .find((r) => (r.getAttribute('stroke') || '').toLowerCase() === SCENARIO_COLORS.current
         && Number(r.getAttribute('width')) > 20);
     expect(buckleRect).toBeDefined();
     // barH compact (22) * 1.7 = 37.4 -- the compact buckle width. The
