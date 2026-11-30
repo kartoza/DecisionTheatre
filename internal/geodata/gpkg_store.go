@@ -31,6 +31,14 @@ type GpkgStore struct {
 	mu         sync.RWMutex
 	idColCache sync.Map // tableName -> idColumnName string
 
+	// bgWork tracks every goroutine this store launches that outlives the
+	// call that started it (the grid geometry cache build, the per-attribute
+	// grid rows cache build) - anything still reading s.db after Close
+	// returns. Close waits on this before closing db, so a caller that then
+	// deletes the underlying file (notably t.TempDir()'s cleanup in tests)
+	// never races a background query still touching it.
+	bgWork sync.WaitGroup
+
 	// gridGeometryCache holds the dissolved geometry for each cell of each
 	// aggregation resolution tier (see gridTiersDegrees), keyed by tier size
 	// then cell. It is independent of scenario/attribute - only the
@@ -808,7 +816,9 @@ func (s *GpkgStore) getFullDomainGridRows(ctx context.Context, tableName, attrib
 			}
 		}
 
+		s.bgWork.Add(1)
 		go func() {
+			defer s.bgWork.Done()
 			start := time.Now()
 			rows, err := s.fetchCatchmentGridRows(context.Background(), tableName, attribute, -180, -90, 180, 90)
 			log.Printf("[perf] grid rows cache build table=%s attribute=%s rows=%d err=%v duration_ms=%d",
@@ -1160,6 +1170,7 @@ func (s *GpkgStore) ensureGridGeometryCache() {
 	// Requests still stop *waiting* on it the moment their own context is
 	// cancelled; only the build is decoupled. See
 	// queryCatchmentsGridAggregated.
+	s.bgWork.Add(1)
 	go s.buildGridGeometryCache(context.Background(), ready)
 }
 
@@ -1222,6 +1233,7 @@ func gridCellKeyFor(lat, long, cellSizeDegrees float64) gridCellKey {
 // the result is simplified once, as a whole, after dissolving (see the
 // simplifyPolygonsForComputation call below).
 func (s *GpkgStore) buildGridGeometryCache(ctx context.Context, ready map[float64]chan struct{}) {
+	defer s.bgWork.Done()
 	start := time.Now()
 
 	rows, err := s.db.QueryContext(ctx, `
@@ -1725,6 +1737,11 @@ func (s *GpkgStore) GetDomainRange(ctx context.Context, attribute string) (*Doma
 
 // Close releases resources
 func (s *GpkgStore) Close() {
+	// Wait for every background goroutine this store launched (grid geometry
+	// cache, grid rows cache) to finish before closing db - otherwise one of
+	// them can still be mid-query when a caller goes on to delete the
+	// underlying file (t.TempDir()'s cleanup in tests raced exactly this).
+	s.bgWork.Wait()
 	if s.db != nil {
 		s.db.Close()
 	}
