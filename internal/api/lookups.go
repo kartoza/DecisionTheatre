@@ -75,6 +75,7 @@ func LoadLookupTables(dataDir string) *LookupTables {
 	lt.nppByTC = loadTCLookup(filepath.Join(dataDir, "NPP_by_treecover.csv"), "catchID")
 	lt.deltaSOCByTC = loadTCLookup(filepath.Join(dataDir, "deltaSOC_bytcc_Mgha.csv"), "catchID")
 	lt.herbTraits = loadHerbTraits(filepath.Join(dataDir, "herb_traits_ready.csv"))
+	aliasHerbTraitsFromMetadata(lt.herbTraits, filepath.Join(dataDir, "metadata.csv"))
 	return lt
 }
 
@@ -259,4 +260,89 @@ func loadHerbTraits(path string) map[string]HerbTrait {
 	}
 	log.Printf("Loaded %s: %d species", path, len(result))
 	return result
+}
+
+// aliasHerbTraitsFromMetadata adds extra entries to traits keyed by the
+// abbreviated species names the GeoPackage uses, pointing at the same
+// HerbTrait already loaded under the full Common_name herb_traits_ready.csv
+// keys it by.
+//
+// herb_traits_ready.csv names species in full (e.g. "Cape Buffalo", "White
+// Rhinoceros"), but for 14 of the 95 herbivore species the GeoPackage - and so
+// every herbs_sp_counts_<name>/herbs_sp_kgkm2_<name> column - uses a shorter
+// name instead (e.g. "Buffalo", "White Rhino"). Without this alias,
+// workflow2aSpeciesCounts and recomputeHerbTotals look up
+// HerbTraits[shortName], find nothing, and silently skip that species from
+// every total, functional-group and diet aggregate it belongs to - not just
+// on the edit that changed it, but on every recompute afterwards, which is
+// why those aggregates (e.g. the "density" fields metadata.csv groups by
+// functional group/diet) looked frozen when a user edited one of these
+// species' counts. metadata.csv's own x_axis column on these rows carries the
+// full name that does match herb_traits_ready.csv, so this builds the bridge
+// from one to the other.
+func aliasHerbTraitsFromMetadata(traits map[string]HerbTrait, metadataPath string) {
+	if len(traits) == 0 {
+		return
+	}
+
+	f, err := os.Open(metadataPath)
+	if err != nil {
+		return
+	}
+	defer f.Close()
+
+	r := csv.NewReader(f)
+	r.TrimLeadingSpace = true
+	headers, err := r.Read()
+	if err != nil {
+		return
+	}
+
+	idx := make(map[string]int, len(headers))
+	for i, h := range headers {
+		idx[strings.TrimSpace(h)] = i
+	}
+	iColumnName, ok := idx["ColumnName"]
+	if !ok {
+		return
+	}
+	iXAxis, ok := idx["x_axis"]
+	if !ok {
+		return
+	}
+
+	aliased := 0
+	for {
+		rec, err := r.Read()
+		if err != nil {
+			break
+		}
+		if iColumnName >= len(rec) || iXAxis >= len(rec) {
+			continue
+		}
+		column := strings.TrimSpace(rec[iColumnName])
+		var shortName string
+		switch {
+		case strings.HasPrefix(column, colHerbsSpCountsPrefix):
+			shortName = strings.TrimPrefix(column, colHerbsSpCountsPrefix)
+		case strings.HasPrefix(column, colHerbsSpKgkm2Prefix):
+			shortName = strings.TrimPrefix(column, colHerbsSpKgkm2Prefix)
+		default:
+			continue
+		}
+		if _, exists := traits[shortName]; exists {
+			continue
+		}
+		canonicalName := strings.TrimSpace(rec[iXAxis])
+		if canonicalName == "" {
+			continue
+		}
+		if trait, ok := traits[canonicalName]; ok {
+			traits[shortName] = trait
+			aliased++
+		}
+	}
+	if aliased > 0 {
+		log.Printf("Loaded %s: aliased %d herbivore species name(s) to match herb_traits_ready.csv", metadataPath, aliased)
+	}
 }
