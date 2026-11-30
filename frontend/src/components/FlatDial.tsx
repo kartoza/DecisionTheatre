@@ -234,7 +234,7 @@ function FlatDial({
   const buckle = (value: number | undefined) => {
     if (value === undefined || isNaN(value)) return null;
     const x = xFor(value);
-    const color = SCENARIO_COLORS.future;
+    const color = SCENARIO_COLORS.current;
     const h = barH * (compact ? 2.2 : 2.3);
     const w = barH * (compact ? 1.7 : 1.8);
     const top = bandY - h / 2;
@@ -305,7 +305,7 @@ function FlatDial({
   const legend: { color: string; label: string; kind: 'line' | 'buckle'; dashed?: boolean }[] = [
     { color: SCENARIO_COLORS.reference, label: `Reference: ${referenceValue !== undefined ? formatValue(referenceValue) : 'N/A'}`, kind: 'line', dashed: true },
     { color: SCENARIO_COLORS.current, label: `Current: ${currentValue !== undefined ? formatValue(currentValue) : 'N/A'}`, kind: 'line' },
-    { color: SCENARIO_COLORS.future, label: `Target: ${targetValue !== undefined ? formatValue(targetValue) : 'N/A'}`, kind: 'buckle' },
+    { color: SCENARIO_COLORS.current, label: `Target: ${targetValue !== undefined ? formatValue(targetValue) : 'N/A'}`, kind: 'buckle' },
   ];
   const legendY = barBottom + ticksH + legendGap;
 
