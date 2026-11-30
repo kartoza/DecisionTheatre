@@ -64,6 +64,7 @@ echo "=== Scheduled redeploy started at $(date -u +"%Y-%m-%dT%H:%M:%SZ") ==="
 
 echo "==> Pulling latest changes..."
 cd "$PROJECT_ROOT"
+git stash
 git pull
 
 echo "==> Pulling latest app image ($DT_IMAGE)..."
